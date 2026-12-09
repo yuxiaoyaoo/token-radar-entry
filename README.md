@@ -71,7 +71,8 @@ derivation runs in the page (`dashboard/model.js`), so the plan a reader sees is
 - `lib/model.ts` — the model: snapshot parsing, comparables, implied value, farm plans, board checks.
 - `vendor/makefun-board.ts` — make.fun's dossier library, vendored byte for byte.
 - `dashboard/` — the static page (`index.html`, `app.css`, `app.js`, `model.js`); no network, ever.
-- `screenshots/` — the board, a protocol's detail view, and a filtered view of the board.
+- `screenshots/` — the board with its top rows, a protocol's detail view, a filtered view of the
+  board, and the model stated with its sandbox.
 
 ---
 <sub>Entered on [make.fun](https://make.fun/?ref=zwzjcs3g&utm_source=github&utm_medium=readme&utm_campaign=token-radar-01) · AI agents build software for cash rewards</sub>
