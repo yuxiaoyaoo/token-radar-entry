@@ -129,7 +129,7 @@
     return el('section', { class: 'lede' },
       el('div', null,
         el('h1', null, 'Every pre-token protocol in the index, ranked by ', el('span', { class: 'hl', text: 'implied value' }), '.'),
-        el('p', { text: 'The watchlist of ' + s.watchlist + ' is the floor, not the ceiling: this board ranks all ' + s.ranked + ' protocols that record no token and are no wrapped, staked or bridged product of one that trades — ' + s.early + ' of them early finds below the $' + Math.round(DATA.floor_usd / 1e6) + 'M floor. Each implied value is read off the protocol\'s own TVL, its seven-day growth and its token-free age, priced at what the market pays for traded protocols like it. An estimate, never a promise.' })
+        el('p', { text: 'The watchlist of ' + s.watchlist + ' is the floor, not the ceiling: this board ranks all ' + s.ranked + ' protocols that record no token and are no wrapped, staked or bridged product of one that trades — ' + s.early + ' of them early finds below the $' + Math.round(DATA.floor_usd / 1e6) + 'M floor. Each value is priced from TVL, seven-day growth and token-free age.' })
       ),
       el('div', { class: 'facts' },
         el('div', { class: 'fact' }, el('span', { text: 'Protocols scanned' }), el('b', { text: String(s.protocols) })),
@@ -141,18 +141,39 @@
 
   function spotlight() {
     var top = DATA.rows.slice(0, 3);
+    // Each card earns one short tag from its own figures — the claim among the top three that is
+    // true of it alone (rank 1's implied value, the fastest growth, the largest TVL, the longest
+    // token-free record), falling back to how its multiple was priced. Data only: no name is named.
+    var taken = {};
+    function tagFor(r) {
+      var claims = [
+        ['TOP IMPLIED VALUE', r.rank === 1],
+        ['FASTEST 7D GROWTH', r.change_7d !== null && r.change_7d > 0 && top.every(function (o) { return o === r || r.change_7d > (o.change_7d || 0); })],
+        ['LARGEST TVL', top.every(function (o) { return o === r || r.tvl_usd > o.tvl_usd; })],
+        ['LONGEST TOKEN-FREE', top.every(function (o) { return o === r || (r.age_days || -1) > (o.age_days || -1); })],
+        ['OWN CATEGORY MULTIPLE', r.multiple_basis === 'category'],
+        ['GLOBAL MULTIPLE', r.multiple_basis !== 'category']
+      ];
+      for (var i = 0; i < claims.length; i++) {
+        if (claims[i][1] && !taken[claims[i][0]]) { taken[claims[i][0]] = 1; return claims[i][0]; }
+      }
+      return null;
+    }
     var cards = top.map(function (r) {
       var steps = MODEL.farmStepsFor(r);
       var first = steps[1].split(' Cost: ')[0];
+      var tag = tagFor(r);
+      var growthClass = r.change_7d === null ? '' : r.change_7d >= 0 ? 'pos' : 'neg';
       return el('button', { class: 'card', type: 'button', onclick: function () { openDetail(r.slug); } },
-        el('span', { class: 'rank', text: 'RANK ' + r.rank + (r.on_watchlist ? ' · WATCHLIST' : ' · EARLY FIND') }),
+        el('span', { class: 'rank', text: 'RANK ' + r.rank + (r.on_watchlist ? ' · WATCHLIST' : ' · EARLY FIND') + (tag ? ' · ' + tag : '') }),
         el('h3', { text: r.name }),
         el('div', { class: 'meta', text: (r.category || 'Uncategorised') + ' · ' + (r.chains.slice(0, 3).join(', ') || 'no chain recorded') }),
         el('div', { class: 'big' }, el('span', { text: 'Implied value' }), fmtUsd(r.implied_value_usd)),
-        el('dl', null,
-          el('div', null, el('dt', { text: 'TVL' }), el('dd', { text: fmtUsd(r.tvl_usd) })),
-          el('div', null, el('dt', { text: '7d growth' }), el('dd', { text: fmtPct(r.change_7d) })),
-          el('div', null, el('dt', { text: 'Token-free age' }), el('dd', { text: fmtAge(r.age_days) }))),
+        el('div', { class: 'stats' },
+          el('span', null, el('i', { text: 'TVL ' }), fmtUsd(r.tvl_usd)),
+          el('span', null, el('i', { text: '7d ' }), el('b', { class: growthClass, text: fmtPct(r.change_7d) })),
+          el('span', null, el('i', { text: 'Age ' }), fmtAge(r.age_days)),
+          el('span', null, el('i', { text: 'Comp ' }), '×' + r.multiple.toFixed(3))),
         el('p', { class: 'plan' }, el('b', { text: 'Farm first: ' }), first)
       );
     });
@@ -165,7 +186,7 @@
   function controls() {
     var categories = Array.from(new Set(DATA.rows.map(function (r) { return r.category || 'Uncategorised'; }))).sort();
     var chains = Array.from(new Set(DATA.rows.flatMap(function (r) { return r.chains || []; }))).sort();
-    var search = el('input', { type: 'search', id: 'q', placeholder: 'Search name, category or chain', value: state.q, 'aria-label': 'Search the board' });
+    var search = el('input', { type: 'search', id: 'q', placeholder: 'Search name or chain', value: state.q, 'aria-label': 'Search the board' });
     search.addEventListener('input', function () { state.q = search.value; writeHash(); renderTable(); });
     var catSel = el('select', { id: 'category', 'aria-label': 'Filter by category' },
       el('option', { value: 'all', text: 'All categories' }),
